@@ -1,6 +1,17 @@
-from fastapi import FastAPI,HTTPException
+from fastapi import FastAPI,HTTPException, File, UploadFile, Form, Depends
+from app.schemas import createPost
+from app.db import create_db_and_tables, get_async_session
+from sqlalchemy.ext.asyncio import AsyncSession
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app : FastAPI):
+    await create_db_and_tables()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 posts={
     1:{"Title":"GG","content":"GoodGame!!!!"},
@@ -24,3 +35,8 @@ def getposts(id: int):
     if id not in posts:
         raise HTTPException(status_code=404,detail="Post Not Found!!")
     return posts.get(id)
+
+@app.post("/posts")
+def creat_post(post : createPost):
+    posts[max(posts.keys())+1] = {"title":post.title, "content" : post.content}
+    return posts
